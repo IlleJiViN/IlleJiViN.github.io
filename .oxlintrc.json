@@ -28,6 +28,7 @@
     "out/**",
     "build/**",
     "dist/**",
+    "living-archive/**",
     "coverage/**",
     "next-env.d.ts"
   ],

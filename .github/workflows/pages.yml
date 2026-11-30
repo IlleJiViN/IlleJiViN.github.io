@@ -26,7 +26,13 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            living-archive/package-lock.json
       - run: npm ci
+      - run: npm ci --prefix living-archive
+      - run: npm run lint --prefix living-archive
+      - run: npm test --prefix living-archive
       - run: node --test scripts/*.test.mjs
       - run: node scripts/sync-blog.mjs
         env:

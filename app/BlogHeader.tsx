@@ -4,7 +4,7 @@ import ScoreView from './ScoreView';
 export default function BlogHeader() {
   return (
     <header className="blog-header">
-      <a className="brand" href="/" aria-label="블로그 홈">ILLEJIVIN.LOG</a>
+      <a className="brand" href="/blog/" aria-label="블로그 홈">ILLEJIVIN.LOG</a>
       <section className="header-preferences" aria-label="화면 설정">
         <ScoreView />
       </section>
