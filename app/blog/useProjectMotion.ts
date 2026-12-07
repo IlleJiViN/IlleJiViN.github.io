@@ -19,12 +19,13 @@ export default function useProjectMotion(
       const duration = Number.parseFloat(styles.getPropertyValue('--music-motion-duration'));
       return {
         duration: Number.isFinite(duration) ? Math.min(maximum, duration) : maximum,
-        easing: styles.getPropertyValue('--music-motion-easing').trim() || 'cubic-bezier(.22,.61,.36,1)',
+        easing: styles.getPropertyValue('--archive-reveal-ease').trim() || 'ease-out',
       };
     };
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const groups = [...index.querySelectorAll<HTMLElement>('.project')];
+    const staffRows = [...index.querySelectorAll<HTMLElement>('.score-page > li')];
     const animations = new Map<HTMLElement, Animation>();
     const removers: Array<() => void> = [];
     let activeRow: Row | null = null;
@@ -143,24 +144,27 @@ export default function useProjectMotion(
       });
     }
 
-    const observer = 'IntersectionObserver' in window ? new IntersectionObserver(changes => {
+    const observer = 'IntersectionObserver' in window ? new IntersectionObserver((changes, staffObserver) => {
       for (const change of changes) {
+        if (!change.isIntersecting || !isExpressive() || reduced.matches) continue;
         const group = change.target as HTMLElement;
+        group.setAttribute('data-staff-reveal', '');
+        staffObserver.unobserve(group);
         const copy = group.querySelector<HTMLElement>('.project-copy');
-        if (!change.isIntersecting || !isExpressive() || reduced.matches || group.contains(document.activeElement) || !copy?.animate || group.closest('[data-dragging]')) continue;
-        animations.get(group)?.cancel();
+        if (group.contains(document.activeElement) || !copy?.animate || group.closest('[data-dragging]')) continue;
         animations.set(group, copy.animate([
-          { opacity: 0.65, transform: 'translateY(4px)' },
+          { opacity: 0.82, transform: 'translateY(.35rem)' },
           { opacity: 1, transform: 'translateY(0)' },
         ], motionTiming(480)));
       }
     }, { threshold: 0.16, rootMargin: '0px 0px -12px 0px' }) : null;
-    groups.forEach(group => observer?.observe(group));
+    staffRows.forEach(row => observer?.observe(row));
 
     return () => {
       observer?.disconnect();
       viewObserver.disconnect();
       clearMotion();
+      staffRows.forEach(row => row.removeAttribute('data-staff-reveal'));
       removers.forEach(remove => remove());
       reduced.removeEventListener('change', onPreference);
       finePointer.removeEventListener('change', onPreference);

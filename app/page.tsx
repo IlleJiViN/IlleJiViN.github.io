@@ -1,5 +1,6 @@
 import Blog from './blog/Blog';
 import BlogHeader from './BlogHeader';
+import ScrollProgress from './blog/ScrollProgress';
 
 export const metadata = {
   title: '블로그 — IlleJiViN',
@@ -7,5 +8,5 @@ export const metadata = {
 };
 
 export default function Home() {
-  return <main className="blog-page"><BlogHeader /><Blog /></main>;
+  return <main className="blog-page"><ScrollProgress /><BlogHeader /><Blog /></main>;
 }

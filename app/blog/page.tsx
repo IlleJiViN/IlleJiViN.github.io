@@ -1,5 +1,6 @@
 import Blog from './Blog';
 import BlogHeader from '../BlogHeader';
+import ScrollProgress from './ScrollProgress';
 
 export const dynamic = 'force-static';
 export const metadata = {
@@ -8,5 +9,5 @@ export const metadata = {
 };
 
 export default function BlogPage() {
-  return <main className="blog-page"><BlogHeader /><Blog /></main>;
+  return <main className="blog-page"><ScrollProgress /><BlogHeader /><Blog /></main>;
 }
