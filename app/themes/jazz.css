@@ -304,6 +304,9 @@
     --color-border-error: var(--color-text-error);
     --duration-exit: var(--duration-fast);
     --astryx-theme-neutral-color-status-fill-accent: light-dark(#0074e2, #6d9cfe);
+    --graph-scope: rgb(167 122 224);
+    --graph-area: rgb(46 165 173);
+    --graph-private: rgb(146 152 163);
     --score-row-height: 96px;
     --score-mobile-row-height: 78px;
     --score-cover-size: 52px;

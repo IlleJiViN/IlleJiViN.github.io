@@ -21,6 +21,9 @@ export const jazzTheme = defineTheme({
     '--radius-container': '0px',
   },
   localTokens: {
+    '--graph-scope': 'rgb(167 122 224)',
+    '--graph-area': 'rgb(46 165 173)',
+    '--graph-private': 'rgb(146 152 163)',
     '--score-row-height': '96px',
     '--score-mobile-row-height': '78px',
     '--score-cover-size': '52px',

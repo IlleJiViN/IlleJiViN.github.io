@@ -218,6 +218,9 @@ export const jazzNotesTheme = {
   },
   localTokens: {
     "--astryx-theme-neutral-color-status-fill-accent": "light-dark(#0074e2, #6d9cfe)",
+    "--graph-scope": "rgb(167 122 224)",
+    "--graph-area": "rgb(46 165 173)",
+    "--graph-private": "rgb(146 152 163)",
     "--score-row-height": "96px",
     "--score-mobile-row-height": "78px",
     "--score-cover-size": "52px",
@@ -246,6 +249,9 @@ export const jazzNotesTheme = {
   },
   __localTokenOwners: {
     "--astryx-theme-neutral-color-status-fill-accent": "neutral",
+    "--graph-scope": "jazz-notes",
+    "--graph-area": "jazz-notes",
+    "--graph-private": "jazz-notes",
     "--score-row-height": "jazz-notes",
     "--score-mobile-row-height": "jazz-notes",
     "--score-cover-size": "jazz-notes",

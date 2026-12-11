@@ -1,7 +1,8 @@
-import { writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
+import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isHiddenProject } from '../app/blog/series.mjs';
 import { parseTabScore, TAB_MOOD_MAX } from '../app/blog/tabScore.mjs';
+import { refreshWorkspaceGraph, writeJsonAtomically } from './export-workspace-graph.mjs';
 
 const fieldHeading = /^### (프로젝트|날짜|차시 순서|한 줄 소개|(?:드럼|TAB) (?:난이도|기분|악보)|본문)$/;
 
@@ -75,6 +76,16 @@ export async function syncBlog() {
   posts.sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
   await writeFile(new URL('../app/blog/posts.json', import.meta.url), JSON.stringify(posts, null, 2) + '\n');
   console.log(`Synced ${posts.length} published blog posts`);
+
+  // Pages builds use the committed, sanitized graph and the current Issues.
+  // Outside CI, the Obsidian visibility manager manages the local graph.
+  if (process.env.GITHUB_ACTIONS === 'true') {
+    const path = fileURLToPath(new URL('../app/workspace/graph.json', import.meta.url));
+    const graph = JSON.parse(await readFile(path, 'utf8'));
+    const refreshed = refreshWorkspaceGraph(graph, posts);
+    await writeJsonAtomically(path, refreshed);
+    console.log(`Refreshed ${refreshed.nodes.filter(node => node.kind === 'public').length} public graph nodes`);
+  }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await syncBlog();

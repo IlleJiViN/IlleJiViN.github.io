@@ -1,0 +1,121 @@
+{
+  "nodes": [
+    {
+      "id": "scope:school",
+      "title": "학교",
+      "kind": "scope"
+    },
+    {
+      "id": "scope:personal",
+      "title": "개인 프로젝트",
+      "kind": "scope"
+    },
+    {
+      "id": "scope:external",
+      "title": "외부 프로젝트",
+      "kind": "scope"
+    },
+    {
+      "id": "area:research",
+      "title": "연구",
+      "kind": "area",
+      "area": "research"
+    },
+    {
+      "id": "area:dev",
+      "title": "개발",
+      "kind": "area",
+      "area": "dev"
+    },
+    {
+      "id": "area:activity",
+      "title": "활동",
+      "kind": "area",
+      "area": "activity"
+    },
+    {
+      "id": "area:system",
+      "title": "시스템",
+      "kind": "area",
+      "area": "system"
+    },
+    {
+      "id": "public:3",
+      "title": "MalSight",
+      "kind": "public",
+      "area": "research",
+      "scopes": [],
+      "description": "실행 파일을 그래프로 읽고 탐지 결과를 검증하는 과정.",
+      "href": "/blog/?post=3"
+    },
+    {
+      "id": "public:6",
+      "title": "RAVEL",
+      "kind": "public",
+      "area": "research",
+      "scopes": [
+        "personal"
+      ],
+      "description": "고정된 시각 특징에서 이미지 변화의 흔적을 찾는 연구 기록.",
+      "href": "/blog/?post=6"
+    },
+    {
+      "id": "private:research",
+      "title": "????",
+      "kind": "private",
+      "area": "research"
+    },
+    {
+      "id": "private:dev",
+      "title": "????",
+      "kind": "private",
+      "area": "dev"
+    },
+    {
+      "id": "private:activity",
+      "title": "????",
+      "kind": "private",
+      "area": "activity"
+    },
+    {
+      "id": "private:system",
+      "title": "????",
+      "kind": "private",
+      "area": "system"
+    }
+  ],
+  "edges": [
+    {
+      "source": "area:research",
+      "target": "private:research"
+    },
+    {
+      "source": "area:dev",
+      "target": "private:dev"
+    },
+    {
+      "source": "area:activity",
+      "target": "private:activity"
+    },
+    {
+      "source": "area:system",
+      "target": "private:system"
+    },
+    {
+      "source": "area:research",
+      "target": "public:6"
+    },
+    {
+      "source": "scope:personal",
+      "target": "public:6"
+    },
+    {
+      "source": "area:research",
+      "target": "public:3"
+    },
+    {
+      "source": "public:3",
+      "target": "public:6"
+    }
+  ]
+}

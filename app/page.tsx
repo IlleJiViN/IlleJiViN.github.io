@@ -1,12 +1,13 @@
-import Blog from './blog/Blog';
 import BlogHeader from './BlogHeader';
 import ScrollProgress from './blog/ScrollProgress';
+import WorkspaceHome from './workspace/WorkspaceHome';
+import graph from './workspace/graph.json';
 
 export const metadata = {
-  title: '블로그 — IlleJiViN',
-  description: '프로젝트와 개발 기록, 일기와 음악 이야기.',
+  title: '워크스페이스 — IlleJiViN',
+  description: 'IlleJiViN의 프로젝트와 블로그 글을 연결한 작업 지도.',
 };
 
 export default function Home() {
-  return <main className="blog-page"><ScrollProgress /><BlogHeader /><Blog /></main>;
+  return <main className="blog-page workspace-page"><ScrollProgress /><BlogHeader /><WorkspaceHome graph={graph} /></main>;
 }
