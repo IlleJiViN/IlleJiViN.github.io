@@ -24,6 +24,7 @@ export default function useScoreSlider(pageCount: number, resetKey: string) {
 
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
+    // oxlint-disable-next-line react/react-compiler -- Reset the counter and the native scroll position together before paint.
     setCurrentPage(0);
     viewport?.scrollTo({ left: 0, behavior: 'instant' });
 
@@ -140,5 +141,10 @@ export default function useScoreSlider(pageCount: number, resetKey: string) {
     },
   };
 
-  return { viewportRef, currentPage: boundPage(currentPage), sliderProps };
+  function movePage(direction: -1 | 1) {
+    const viewport = viewportRef.current;
+    if (viewport) scrollToPage(viewport, nearestPage(viewport) + direction);
+  }
+
+  return { viewportRef, currentPage: boundPage(currentPage), sliderProps, movePage };
 }

@@ -28,13 +28,13 @@ export type GraphMotion = {
 // Branch bearings and reach keep the first frame legible before motion starts.
 // Leaves fan out around their own field, even when new public articles appear.
 const branches: Record<string, readonly [number, number]> = {
-  'area:research': [-140, 0.57],
-  'area:dev': [-24, 0.61],
-  'area:activity': [44, 0.56],
-  'area:system': [137, 0.57],
-  'scope:personal': [-76, 0.72],
-  'scope:school': [99, 0.85],
-  'scope:external': [173, 0.65],
+  'area:research': [-143, 0.59],
+  'area:dev': [-29, 0.6],
+  'area:activity': [39, 0.58],
+  'area:system': [131, 0.64],
+  'scope:personal': [-71, 0.76],
+  'scope:school': [86, 0.79],
+  'scope:external': [166, 0.76],
 };
 
 function fraction(id: string) {
@@ -52,9 +52,11 @@ function clamp(value: number, low: number, high: number) {
 }
 
 function bound(node: MotionPoint, width: number, height: number) {
-  const margin = Math.min(node.halfWidth + 8, width / 2);
+  const inset = clamp(width * .04, 10, 76);
+  const margin = Math.min(node.halfWidth + inset, width / 2);
   node.x = clamp(node.x, margin, width - margin);
-  node.y = clamp(node.y, 16, height - 32);
+  const top = clamp(height * .055, 20, 58);
+  node.y = clamp(node.y, top, height - top - 22);
 }
 
 function point(title: string, id: string, x: number, y: number): MotionPoint {
@@ -77,7 +79,7 @@ function separate(points: MotionPoint[], width: number, height: number, pinned?:
       const dx = second.x - first.x;
       const dy = second.y - first.y;
       const overlapX = first.halfWidth + second.halfWidth + 10 - Math.abs(dx);
-      const overlapY = 37 - Math.abs(dy);
+      const overlapY = 45 - Math.abs(dy);
       if (overlapX <= 0 || overlapY <= 0) continue;
       const firstShare = first === root || first === pinned ? 0 : second === pinned ? 1 : 0.5;
       const shiftX = overlapX < overlapY ? Math.sign(dx || 1) * overlapX : 0;
@@ -112,14 +114,14 @@ export function createGraphMotion(graph: Graph, width: number, height: number): 
     if (node.kind === 'private' || node.kind === 'public') {
       const siblings = leaves.get(node.area ?? '')!;
       const index = siblings.indexOf(node);
-      const spread = Math.min(68, (siblings.length - 1) * 34);
+      const spread = Math.min(73, (siblings.length - 1) * 36);
       const offset = siblings.length === 1 ? (fraction(node.id) < 0.5 ? -11 : 14) : spread * (index / (siblings.length - 1) - 0.5);
       angle = bearing('area:' + node.area)[0] + offset;
-      reach = 1.04 + fraction(node.id) * 0.12;
+      reach = 1.005 + fraction(node.id) * 0.075;
     }
     const radians = angle * Math.PI / 180;
-    const x = root.x + (width / 2 - 33) * reach * Math.cos(radians);
-    const y = root.y + (height / 2 - 35) * reach * Math.sin(radians);
+    const x = root.x + (width / 2 - clamp(width * .05, 24, 110)) * reach * Math.cos(radians);
+    const y = root.y + (height / 2 - clamp(height * .095, 38, 95)) * reach * Math.sin(radians);
     const body = point(node.title, node.id, x, y);
     bound(body, width, height);
     nodes.set(node.id, body);

@@ -1,4 +1,3 @@
-import BlogHeader from './BlogHeader';
 import WorkspaceHome from './workspace/WorkspaceHome';
 import graph from './workspace/graph.json';
 
@@ -8,5 +7,5 @@ export const metadata = {
 };
 
 export default function Home() {
-  return <main className="workspace-page" id="workspace-top" tabIndex={-1}><BlogHeader showPostsLink /><WorkspaceHome graph={graph} /></main>;
+  return <main className="workspace-page" id="workspace-top" tabIndex={-1}><WorkspaceHome graph={graph} /></main>;
 }

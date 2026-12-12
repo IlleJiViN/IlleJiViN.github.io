@@ -6,7 +6,7 @@ type Row = { group: HTMLElement; button: HTMLElement; cover: HTMLElement; chevro
 const clamp = (value: number, min = -1, max = 1) => Math.max(min, Math.min(max, value));
 
 export default function useProjectMotion(
-  indexRef: RefObject<HTMLDivElement | null>,
+  indexRef: RefObject<HTMLElement | null>,
   project: string,
   query: string,
   compact: boolean,

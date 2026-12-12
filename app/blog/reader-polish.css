@@ -1,0 +1,238 @@
+/* Archive and reader share the graph palette. Keep the staff as a quiet set of rules. */
+.blog-page {
+  --reader-accent: color-mix(in srgb, var(--graph-area) 68%, var(--ink));
+}
+.blog-page .blog-scroll-progress { background: var(--reader-accent); }
+.blog-page .blog-index-heading {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-3);
+  margin-block: var(--spacing-10) var(--spacing-6);
+}
+.blog-page .blog-index-heading h1 {
+  margin: 0;
+  font-family: inherit;
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  font-weight: 550;
+  letter-spacing: -.055em;
+}
+.blog-page .blog-index-heading small,
+.blog-page .score-position {
+  color: var(--reader-accent);
+  font-variant-numeric: tabular-nums;
+}
+.blog-page .blog-toolbar label { font-size: var(--font-size-sm); }
+.blog-page .blog-toolbar :is(input,select) {
+  padding-inline: 0;
+  border-width: 0 0 thin;
+  font-size: var(--font-size-base);
+}
+.blog-page .blog-toolbar :is(input,select):focus {
+  border-color: var(--reader-accent);
+  outline: none;
+}
+.blog-page .blog-write-actions { gap: var(--spacing-4); }
+.blog-page .score-pager { display: flex; align-items: center; gap: var(--spacing-2); }
+.blog-page .score-position { min-inline-size: 4ch; text-align: center; }
+.blog-page :is(.score-shell,.blog-post-score) {
+  --staff-rule: .0625rem;
+  --staff-ink: color-mix(in srgb, var(--ink) 23%, var(--paper));
+  --staff-accent: color-mix(in srgb, var(--ink) 74%, var(--paper));
+}
+.blog-page .score-slide { background-color: var(--paper); }
+.blog-page .score-page .project-title { font-size: clamp(1.1rem, 2vw, 1.65rem); }
+.blog-page .score-page .project-count {
+  font-family: inherit;
+  color: var(--reader-accent);
+  font-size: var(--font-size-sm);
+}
+.blog-page .score-page .project-toggle:is(:hover,:focus-visible,[aria-expanded="true"]) {
+  --staff-accent: var(--reader-accent);
+}
+.blog-page .score-page .project-toggle[aria-expanded="true"] .project-title {
+  color: var(--reader-accent);
+  text-decoration: none;
+}
+.blog-page .tab-project {
+  padding-inline: 0;
+  background: none;
+  border: none;
+  border-block-start: thin solid var(--line);
+}
+.blog-page .tab-project .project-description,
+.blog-page .tab-project .track-excerpt { font-size: var(--font-size-base); word-break: keep-all; overflow-wrap: anywhere; }
+.blog-page .tab-chapters .track-title { font-size: var(--font-size-lg); }
+.blog-page .tab-chapters .track-row { padding-block: var(--spacing-4); }
+
+/* Keep the archive mounted so closing a chapter restores the selected project and search. */
+.blog-index[data-reading="true"] > :is(.blog-index-heading,.blog-toolbar,.blog-help),
+.blog-index[data-reading="true"] .score-shell > :is(.score-viewport,.score-status),
+.blog-index[data-reading="true"] .tab-project > :is(.tab-project-heading,.tab-chapters) {
+  display: none;
+}
+.blog-index[data-reading="true"] :is(.score-detail,.tab-project,.inline-reader) {
+  padding: 0;
+  margin: 0;
+  border: none;
+  animation: none;
+}
+.blog-index[data-reading="true"] .inline-reader {
+  display: grid;
+  grid-template-columns: minmax(0, 44rem);
+  justify-content: center;
+  gap: var(--spacing-10);
+}
+.blog-page .inline-reader .blog-post {
+  align-self: start;
+  margin: 0;
+  min-inline-size: 0;
+  animation: none;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.blog-page .blog-post-actions { margin-bottom: var(--spacing-6); }
+.blog-page .blog-post-close {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  padding-block: var(--spacing-2);
+}
+.blog-page .blog-post .blog-edit {
+  border: 0;
+  padding: var(--spacing-2) 0;
+  color: var(--muted);
+}
+.blog-page .blog-post .blog-edit:hover { color: var(--ink); }
+.blog-page .blog-post-score {
+  gap: var(--spacing-3);
+  background: none;
+  padding: 0;
+  border: 0;
+}
+.blog-page .blog-post-score .blog-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-1) var(--spacing-3);
+  font-variant-numeric: tabular-nums;
+}
+.blog-page .blog-meta strong {
+  color: var(--reader-accent);
+  font-size: var(--font-size-base);
+  font-weight: 550;
+}
+.blog-page .blog-meta small { font-size: inherit; }
+.blog-page .blog-post-title {
+  font-size: clamp(1.8rem, 3.4vw, 2.65rem);
+  line-height: 1.35;
+  letter-spacing: -.048em;
+  text-wrap: balance;
+  margin-block: var(--spacing-4);
+}
+.blog-page .blog-post-title:focus { outline: none; }
+.blog-page .blog-post .blog-lead { margin: 0; line-height: 1.85; text-wrap: pretty; }
+.blog-page .blog-body {
+  border-top: thin solid var(--line);
+  padding-block-start: var(--spacing-8);
+  margin-block: var(--spacing-8) var(--spacing-12);
+  color: color-mix(in srgb, var(--ink) 90%, var(--paper));
+  font-size: clamp(1rem, 1.25vw, 1.08rem);
+  line-height: 1.94;
+  letter-spacing: -.014em;
+}
+.blog-page .blog-body :is(h1,h2,h3,h4) {
+  text-wrap: balance;
+  color: var(--ink);
+  line-height: 1.5;
+  margin-block: var(--spacing-10) var(--spacing-4);
+  letter-spacing: -.035em;
+}
+.blog-page .blog-body h2 { font-size: clamp(1.22rem, 2vw, 1.48rem); }
+.blog-page .blog-body > :first-child { margin-top: 0; }
+.blog-page .blog-body p { text-wrap: pretty; }
+.blog-page .blog-body a, .blog-page .blog-body li::marker { color: var(--reader-accent); }
+.blog-page .blog-body :not(pre) > code {
+  color: var(--color-text-teal);
+  background: var(--surface);
+  padding: .12em .3em;
+  box-decoration-break: clone;
+}
+.blog-page .blog-body pre { max-width: 100%; }
+.blog-page .blog-body blockquote { border-color: var(--reader-accent); margin-right: 0; }
+.blog-page .post-pagination-title { font-size: var(--font-size-base); }
+.blog-page .post-pagination-item:hover .post-pagination-label { color: var(--reader-accent); }
+
+.reader-series { align-self: start; font-size: var(--font-size-base); }
+.reader-series strong { font-weight: 550; }
+.reader-series ol { list-style: none; padding: 0; margin: var(--spacing-4) 0 0; }
+.reader-series li { position: relative; padding-left: var(--spacing-5); }
+.reader-series li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset: 1.2rem auto auto .2rem;
+  height: 100%;
+  border-left: thin solid var(--line);
+}
+.reader-series a {
+  display: block;
+  line-height: 1.65;
+  padding-block: var(--spacing-2);
+  color: var(--muted);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.reader-series a::before {
+  content: '';
+  position: absolute;
+  inset: 1rem auto auto 0;
+  width: .45rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.reader-series a:is(:hover,:focus-visible,[aria-current]) { color: var(--ink); text-decoration: none; }
+.reader-series a:is(:hover,:focus-visible,[aria-current])::before { background: var(--reader-accent); }
+@media (min-width: 65rem) {
+  .blog-index[data-reading="true"] .inline-reader:has(.reader-series) {
+    grid-template-columns: minmax(0, 44rem) minmax(12rem, 15rem);
+    gap: clamp(3rem, 7vw, 7rem);
+  }
+  .reader-series {
+    position: sticky;
+    inset-block-start: var(--spacing-8);
+    margin-block-start: calc(2 * var(--spacing-8));
+    max-block-size: 86svh;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+@media (max-width: 43.75rem) {
+  .blog-page .blog-index-heading { margin-block: var(--spacing-5); }
+  .blog-page .blog-toolbar :is(input,select) { font-size: 1rem; }
+  .blog-page .blog-post-actions { gap: var(--spacing-2); }
+  .blog-page .blog-post .blog-write-actions { gap: var(--spacing-3); }
+  .blog-page .blog-meta { flex: 1 1 9rem; }
+  .blog-page .blog-post-score .drum-stamp { max-inline-size: 4rem; }
+  .blog-page .tab-chapters .track-title { font-size: 1rem; }
+  .blog-page .score-page .project-title { font-size: var(--font-size-lg); }
+}
+
+/* The theme gives paragraphs their own supporting-text size. Restore the
+   article's reading size and leading throughout Markdown prose. */
+.blog-page .blog-body :is(p, ul, ol, li, blockquote) {
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+.blog-page .blog-body :is(ul, ol) { margin-block: 1.1em; }
+.blog-page .blog-body li + li { margin-block-start: .36em; }
+.blog-page .blog-body li > p { margin-block: .3em; }
+
+/* Keep all five staff positions while paginating. Collapse unused positions
+   for short search results and when returning to a single series. */
+.blog-page .score-viewport[data-scrollable="false"] .score-page {
+  grid-template-rows: none;
+  grid-auto-rows: clamp(4.65rem, 11svh, var(--score-row-height));
+}
+.blog-page .score-viewport[data-scrollable="false"] .score-empty-line { display: none; }
+.blog-page .score-viewport[data-scrollable="false"] .score-clef { font-size: 2rem; }

@@ -2,7 +2,9 @@
 
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
-import { ArrowDown, Pause, Play } from 'lucide-react';
+import { ArrowDown, Focus, Pause, Play } from 'lucide-react';
+import BlogHeader from '../BlogHeader';
+import FieldArtwork from './FieldArtwork';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ROOT_ID } from './graph-motion';
 import { edgePath, initialSize, useWorkspaceMotion } from './useWorkspaceMotion';
@@ -21,18 +23,14 @@ type Node = {
   preview?: { title: string; excerpt?: string; image?: { src: string; alt: string } };
 };
 type Graph = { nodes: Node[]; edges: { source: string; target: string }[] };
-type Inspection = { id: string; source: 'pointer' | 'keyboard' };
+type Inspection = { id: string; source: 'pointer' | 'keyboard'; below: boolean };
 
 function isArea(value?: string): value is Area {
   return value !== undefined && Object.hasOwn(areas, value);
 }
 
-function markerId(target: EventTarget | null) {
-  return target instanceof Element ? target.closest<SVGGraphicsElement>('[data-node-id]')?.dataset.nodeId ?? null : null;
-}
-
 function nodeRadius(degree: number) {
-  return Math.min(12, 6 + 1.85 * Math.sqrt(degree));
+  return Math.min(12, 3.6 + 2.4 * Math.sqrt(degree));
 }
 
 const motionQuery = '(prefers-reduced-motion: reduce)';
@@ -61,9 +59,27 @@ function WorkspaceMap({ graph, active, setActive, playing, inspection, setInspec
   ], [graph]);
   const inspected = inspection?.id;
   function inspectTarget(target: EventTarget | null, source: Inspection['source']) {
-    const id = markerId(target);
+    const marker = target instanceof Element ? target.closest<SVGGraphicsElement>('[data-node-id]') : null;
+    const id = marker?.dataset.nodeId;
     if (id === inspected && source === inspection?.source) return;
-    setInspection(id ? { id, source } : null);
+    if (!marker || !id || !svgRef.current) return setInspection(null);
+    // Prefer the top right. In a crowded corner, protect the selected node
+    // first and then its direct neighbors, without moving the canvas.
+    const box = svgRef.current.getBoundingClientRect();
+    const related = new Set(edges.flatMap(edge =>
+      edge.source === id ? [edge.target] : edge.target === id ? [edge.source] : []));
+    let balance = 0;
+    for (const element of svgRef.current.querySelectorAll<SVGGraphicsElement>('[data-node-id]')) {
+      const key = element.dataset.nodeId!;
+      if (key !== id && !related.has(key)) continue;
+      const point = element.getBoundingClientRect();
+      if (point.right < box.right - 376 - box.width * .036) continue;
+      const weight = key === id ? related.size + 1 : 1;
+      if (point.top < box.top + Math.min(268, box.height / 2)) balance += weight;
+      if (point.bottom > box.bottom - Math.min(268, box.height / 2)) balance -= weight;
+    }
+    const below = balance > 0;
+    setInspection({ id, source, below });
   }
 
   const focusedIds = new Set<string>();
@@ -115,24 +131,25 @@ function WorkspaceMap({ graph, active, setActive, playing, inspection, setInspec
           if (!start || !end) return null;
           const trunk = source === ROOT_ID;
           const context = !trunk && !source.startsWith('area:') && !target.startsWith('area:');
-          const bend = trunk ? .04 : context ? -.08 : .045;
+          const bend = trunk ? .025 : context ? -.075 : .04;
           const incident = source === inspected || target === inspected;
           const muted = inspected ? !incident : !focusedIds.has(source) || !focusedIds.has(target);
           return <path key={`${source}/${target}`} className={`workspace-edge${trunk ? ' workspace-edge-trunk' : context ? ' workspace-edge-context' : ''}`}
-            data-from={source} data-to={target} data-bend={bend} data-muted={muted} data-emphasized={incident}
+            data-from={source} data-to={target} pathLength={100} data-bend={bend} data-muted={muted} data-emphasized={incident}
             d={edgePath(start, end, bend)} />;
         })}
       </g>
       <g className="workspace-origin" data-node-id={ROOT_ID} data-muted={!focusedIds.has(ROOT_ID)} data-inspected={inspected === ROOT_ID}
         aria-label="illejivin" tabIndex={0} transform={`translate(${center.x} ${center.y})`}>
         <circle className="workspace-node-hit" r="22" />
-        <circle r={nodeRadius(center.degree)} />
-        <text y={nodeRadius(center.degree) + 16}>illejivin</text>
+        <circle className="workspace-origin-orbit" r={nodeRadius(center.degree) + 6} />
+        <circle className="workspace-node-point" r={nodeRadius(center.degree)} />
+        <text y={nodeRadius(center.degree) + 25}>illejivin</text>
       </g>
       {graph.nodes.map(node => {
         const position = positions.get(node.id);
         if (!position) return null;
-        const radius = nodeRadius(position.degree);
+        const radius = nodeRadius(position.degree) + (node.kind === 'public' ? 1 : 0);
         const details = {
           className: `workspace-node workspace-node-${node.kind}`,
           'data-node-id': node.id,
@@ -143,7 +160,7 @@ function WorkspaceMap({ graph, active, setActive, playing, inspection, setInspec
         const marker = <>
           <circle className="workspace-node-hit" r="22" />
           <circle className="workspace-node-point" r={radius} />
-          <text y={radius + 15}>{node.title}</text>
+          <text y={radius + 19}>{node.title}</text>
         </>;
         if (node.kind === 'public' && node.href) {
           return <a key={node.id} {...details} href={node.href} aria-label={`${node.title} 글 읽기`}>{marker}</a>;
@@ -181,17 +198,18 @@ function ArticlePreview({ node }: { node: Node }) {
         <p className="workspace-preview-project">{node.title}</p>
         <Heading level={3} className="workspace-preview-title" weight="normal">{title}</Heading>
       </section>
-      {image && (
+      {image ? (
         // oxlint-disable-next-line next/no-img-element -- Match the reader's published attachments on the static site.
         <img className="workspace-preview-image" src={image.src} alt={image.alt} width={120} height={90}
           decoding="async" referrerPolicy="no-referrer" onError={() => setImageFailed(true)} />
-      )}
+      ) : <figure className="workspace-preview-image"><FieldArtwork title={node.title} /></figure>}
     </header>
     {excerpt && <p className="workspace-preview-excerpt">{excerpt}</p>}
   </article>;
 }
 
 export default function WorkspaceHome({ graph }: { graph: Graph }) {
+  const [layout, resetLayout] = useState(0);
   const [active, setActive] = useState<Area | null>(null);
   const [scrollArea, setScrollArea] = useState<Area | null>(null);
   const navigation = useRef<HTMLElement>(null);
@@ -224,57 +242,87 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
   }, []);
 
   useEffect(() => {
-    const nav = navigation.current;
+    const nav = navigation.current?.closest('header');
     if (!nav || !graphAreas.length) return;
-    const sections = graphAreas.map(({ area }) => ({ area, target: document.getElementById(workspaceSectionId(area)) }));
+    const sections = graphAreas.map(({ area }) => ({ area, target: document.getElementById(workspaceSectionId(area))!, stop: 0 }));
     let frame = 0;
     function update() {
       frame = 0;
-      const navBottom = nav!.getBoundingClientRect().bottom;
-      const readingLine = navBottom + Math.min(112, window.innerHeight * .18);
-      const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
-      const current = atEnd ? sections.at(-1) : sections.findLast(({ target }) =>
-        target && target.getBoundingClientRect().top <= readingLine);
+      const current = sections.findLast(({ stop }) => window.scrollY >= stop - 2);
       setScrollArea(current?.area ?? null);
     }
     function schedule() {
       if (!frame) frame = requestAnimationFrame(update);
     }
-    schedule();
-    const changes = ['scroll', 'resize', 'pageshow', 'hashchange'];
-    for (const type of changes) window.addEventListener(type, schedule, { passive: true });
+    function measure() {
+      // Give every anchor its own reachable scroll position, including short rows
+      // near the footer. Native hash navigation and the scroll spy share the stops.
+      const bottom = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const gap = Math.min(90, bottom / (sections.length + 1), window.innerHeight * .1);
+      const top = nav!.getBoundingClientRect().height;
+      let limit = bottom;
+      for (const item of [...sections].reverse()) {
+        const y = item.target.getBoundingClientRect().top + window.scrollY;
+        item.stop = Math.min(y - top, limit);
+        item.target.style.setProperty('--anchor-offset', (y - item.stop) + 'px');
+        limit = item.stop - gap;
+      }
+      schedule();
+    }
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav);
+    for (const { target } of sections) observer.observe(target);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('pageshow', schedule);
     return () => {
       cancelAnimationFrame(frame);
-      for (const type of changes) window.removeEventListener(type, schedule);
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('pageshow', schedule);
     };
   }, [graphAreas]);
 
   return (
     <section className="workspace-home" aria-labelledby="workspace-title">
       <h1 id="workspace-title" className="sr-only">워크스페이스</h1>
-      <nav className="workspace-filters" aria-label="분야 선택" ref={navigation}>
+      <BlogHeader>
+        <nav className="workspace-filters" aria-label="분야 선택" ref={navigation}>
         <a href="#workspace-top" aria-current={scrollArea === null ? 'location' : undefined} onClick={() => setActive(null)}>전체</a>
         {graphAreas.map(({ area, title }) => <a key={area} href={`#${workspaceSectionId(area)}`}
           aria-current={scrollArea === area ? 'location' : undefined}>{title}</a>)}
-      </nav>
+        </nav>
+      </BlogHeader>
       <section className="workspace-board" aria-label="프로젝트 지도와 미리보기">
         <figure className="workspace-figure">
           <section className="workspace-canvas" aria-label="그래프">
-            <WorkspaceMap graph={graph} active={active} setActive={setActive} playing={playing}
+            <WorkspaceMap key={layout} graph={graph} active={active} setActive={setActive} playing={playing}
               inspection={inspection} setInspection={setInspection} />
           </section>
           <figcaption className="workspace-legend">
+            <section className="workspace-key" aria-label="노드 범례">
+            <small data-legend="scope">소속</small>
+            <small data-legend="area">분야</small>
             <small data-legend="public">공개 글</small>
-            <small data-legend="private">비공개 분야</small>
+            <small data-legend="private">비공개</small>
+            </section>
             {graphAreas[0] && <a className="workspace-scroll-link" href={`#${workspaceSectionId(graphAreas[0].area)}`} aria-label="분야별 보기">
               <small>분야별 보기</small><ArrowDown size="1.1em" aria-hidden="true" />
             </a>}
-            <Button className="workspace-playback" size="sm" variant="ghost" label={playing ? '움직임 멈추기' : '움직임 켜기'}
-              icon={playing ? <Pause size="1em" /> : <Play size="1em" />} onClick={() => setPlayback(!playing)} />
+            <section className="workspace-tools" aria-label="그래프 도구">
+              {active && <button className="workspace-clear" type="button" aria-label="분야 선택 해제" onClick={() => setActive(null)}>{areas[active]} ×</button>}
+              <Button size="sm" variant="ghost" isIconOnly label="그래프 위치 초기화" tooltip="그래프 위치 초기화" icon={<Focus size="1.2em" />}
+                onClick={() => { setActive(null); setInspection(null); resetLayout(value => value + 1); }} />
+              <Button className="workspace-playback" size="sm" variant="ghost" isIconOnly label={playing ? '움직임 멈추기' : '움직임 켜기'}
+                tooltip={playing ? '움직임 멈추기' : '움직임 켜기'}
+                icon={playing ? <Pause size="1.15em" /> : <Play size="1.15em" />} onClick={() => setPlayback(!playing)} />
+            </section>
           </figcaption>
         </figure>
 
-        {inspection && <aside className="workspace-preview-panel" aria-labelledby="workspace-index-title" aria-live="polite">
+        {inspection && <aside key={inspection.id} data-below={inspection.below} className="workspace-preview-panel" aria-labelledby="workspace-index-title" aria-live="polite">
           <Heading level={2} id="workspace-index-title" className="workspace-index-title" weight="normal">미리보기</Heading>
           {showContext ? <section className="workspace-preview-content">
             <Heading level={3} className="workspace-preview-title" weight="normal">{inspectedNode?.title ?? ROOT_ID}</Heading>
@@ -284,7 +332,7 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
           </section> : inspectedNode && <ArticlePreview key={inspectedNode.id} node={inspectedNode} />}
         </aside>}
       </section>
-      <WorkspaceFields nodes={graph.nodes} />
+      <WorkspaceFields nodes={graph.nodes} viewing={scrollArea} />
     </section>
   );
 }
