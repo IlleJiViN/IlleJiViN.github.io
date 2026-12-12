@@ -8,5 +8,5 @@ export const metadata = {
 };
 
 export default function Home() {
-  return <main className="workspace-page"><BlogHeader showPostsLink /><WorkspaceHome graph={graph} /></main>;
+  return <main className="workspace-page" id="workspace-top" tabIndex={-1}><BlogHeader showPostsLink /><WorkspaceHome graph={graph} /></main>;
 }

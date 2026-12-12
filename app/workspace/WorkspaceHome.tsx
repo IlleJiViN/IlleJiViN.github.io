@@ -2,10 +2,11 @@
 
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
-import { Pause, Play } from 'lucide-react';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { ArrowDown, Pause, Play } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ROOT_ID } from './graph-motion';
 import { edgePath, initialSize, useWorkspaceMotion } from './useWorkspaceMotion';
+import WorkspaceFields, { workspaceSectionId } from './WorkspaceFields';
 
 const areas = { research: '연구', dev: '개발', activity: '활동', system: '시스템' } as const;
 type Area = keyof typeof areas;
@@ -192,11 +193,14 @@ function ArticlePreview({ node }: { node: Node }) {
 
 export default function WorkspaceHome({ graph }: { graph: Graph }) {
   const [active, setActive] = useState<Area | null>(null);
+  const [scrollArea, setScrollArea] = useState<Area | null>(null);
+  const navigation = useRef<HTMLElement>(null);
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const motionPreference = useSyncExternalStore(subscribeMotionPreference, prefersMotion, serverMotion);
   const [playback, setPlayback] = useState<boolean | null>(null);
   const playing = playback ?? motionPreference;
-  const graphAreas = graph.nodes.filter(node => node.kind === 'area' && isArea(node.area));
+  const graphAreas = useMemo(() => graph.nodes.flatMap(node => node.kind === 'area' && isArea(node.area) ?
+    [{ area: node.area, title: node.title }] : []), [graph.nodes]);
   const inspectedId = inspection?.id;
   const inspectedNode = graph.nodes.find(node => node.id === inspectedId);
   const showContext = inspectedId !== undefined && inspectedNode?.kind !== 'public';
@@ -219,19 +223,42 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
     return () => window.removeEventListener('keydown', dismissPreview);
   }, []);
 
+  useEffect(() => {
+    const nav = navigation.current;
+    if (!nav || !graphAreas.length) return;
+    const sections = graphAreas.map(({ area }) => ({ area, target: document.getElementById(workspaceSectionId(area)) }));
+    let frame = 0;
+    function update() {
+      frame = 0;
+      const navBottom = nav!.getBoundingClientRect().bottom;
+      const readingLine = navBottom + Math.min(112, window.innerHeight * .18);
+      const atEnd = window.scrollY > 0 && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const current = atEnd ? sections.at(-1) : sections.findLast(({ target }) =>
+        target && target.getBoundingClientRect().top <= readingLine);
+      setScrollArea(current?.area ?? null);
+    }
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(update);
+    }
+    schedule();
+    const changes = ['scroll', 'resize', 'pageshow', 'hashchange'];
+    for (const type of changes) window.addEventListener(type, schedule, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      for (const type of changes) window.removeEventListener(type, schedule);
+    };
+  }, [graphAreas]);
+
   return (
     <section className="workspace-home" aria-labelledby="workspace-title">
       <h1 id="workspace-title" className="sr-only">워크스페이스</h1>
+      <nav className="workspace-filters" aria-label="분야 선택" ref={navigation}>
+        <a href="#workspace-top" aria-current={scrollArea === null ? 'location' : undefined} onClick={() => setActive(null)}>전체</a>
+        {graphAreas.map(({ area, title }) => <a key={area} href={`#${workspaceSectionId(area)}`}
+          aria-current={scrollArea === area ? 'location' : undefined}>{title}</a>)}
+      </nav>
       <section className="workspace-board" aria-label="프로젝트 지도와 미리보기">
         <figure className="workspace-figure">
-          <nav className="workspace-filters" aria-label="분야 선택">
-            <Button label="전체" size="sm" variant="ghost" aria-pressed={active === null} onClick={() => setActive(null)} />
-            {graphAreas.map(node => {
-              const area = node.area;
-              if (!isArea(area)) return null;
-              return <Button key={area} label={node.title} size="sm" variant="ghost" aria-pressed={active === area} onClick={() => setActive(active === area ? null : area)} />;
-            })}
-          </nav>
           <section className="workspace-canvas" aria-label="그래프">
             <WorkspaceMap graph={graph} active={active} setActive={setActive} playing={playing}
               inspection={inspection} setInspection={setInspection} />
@@ -239,6 +266,9 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
           <figcaption className="workspace-legend">
             <small data-legend="public">공개 글</small>
             <small data-legend="private">비공개 분야</small>
+            {graphAreas[0] && <a className="workspace-scroll-link" href={`#${workspaceSectionId(graphAreas[0].area)}`} aria-label="분야별 보기">
+              <small>분야별 보기</small><ArrowDown size="1.1em" aria-hidden="true" />
+            </a>}
             <Button className="workspace-playback" size="sm" variant="ghost" label={playing ? '움직임 멈추기' : '움직임 켜기'}
               icon={playing ? <Pause size="1em" /> : <Play size="1em" />} onClick={() => setPlayback(!playing)} />
           </figcaption>
@@ -254,6 +284,7 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
           </section> : inspectedNode && <ArticlePreview key={inspectedNode.id} node={inspectedNode} />}
         </aside>}
       </section>
+      <WorkspaceFields nodes={graph.nodes} />
     </section>
   );
 }

@@ -1,0 +1,163 @@
+.workspace-fields {
+  max-inline-size: 82rem;
+  margin-inline: auto;
+}
+
+.workspace-field {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 2.5fr);
+  align-content: center;
+  align-items: start;
+  gap: clamp(var(--spacing-6), 6vw, calc(2 * var(--spacing-8)));
+  min-block-size: max(25rem, 64svh);
+  padding-block: clamp(var(--spacing-12), 8vw, calc(2 * var(--spacing-10)));
+  border-block-end: 1px solid var(--line);
+}
+
+.workspace-field:focus { outline-offset: calc(-1 * var(--spacing-1)); }
+
+.workspace-field .workspace-field-title {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(2.75rem, 6vw, 6rem)/1.05 var(--music-display-font, Georgia, serif);
+  letter-spacing: -.06em;
+}
+
+.workspace-field-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(var(--spacing-4), 3vw, var(--spacing-8));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace-field-notes > li:only-child { grid-column: 1 / -1; }
+
+.workspace-field-article { block-size: 100%; }
+
+.workspace-field-link {
+  display: grid;
+  align-content: start;
+  gap: var(--spacing-4);
+  block-size: 100%;
+  min-block-size: 13rem;
+  padding-block: var(--spacing-4) var(--spacing-6);
+  border-block-start: 1px solid var(--line);
+  transition: border-color var(--duration-fast, .15s) ease;
+}
+
+.workspace-field-link:is(:hover, :focus-visible) {
+  border-block-start-color: var(--workspace-public);
+  text-decoration: none;
+}
+
+.workspace-field-cover:not([hidden]) {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.workspace-field-note-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--spacing-3);
+  color: var(--workspace-public);
+}
+
+.workspace-field-note-heading svg { flex-shrink: 0; }
+
+.workspace-field-project {
+  margin: 0;
+  font-size: var(--font-size-sm);
+  overflow-wrap: anywhere;
+}
+
+.workspace-field .workspace-field-note-title {
+  margin: 0;
+  color: var(--ink);
+  font: 400 clamp(1.35rem, 3vw, 2.75rem)/1.2 var(--music-display-font, Georgia, serif);
+  letter-spacing: -.045em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.workspace-field-excerpt, .workspace-field-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--font-size-base);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+
+.workspace-field-private {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding-block: var(--spacing-4);
+  border-block-start: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.workspace-field-private::before {
+  content: "";
+  inline-size: var(--spacing-2);
+  block-size: var(--spacing-2);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--workspace-private);
+}
+
+.workspace-field-private strong {
+  color: var(--ink);
+  font-family: var(--music-display-font, Georgia, serif);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.workspace-field-private[data-standalone="true"] {
+  min-block-size: 11rem;
+  gap: var(--spacing-4);
+  background: radial-gradient(ellipse at left center, var(--glow), transparent 68%);
+}
+
+.workspace-field-private[data-standalone="true"] strong {
+  font-size: clamp(2rem, 5vw, 4rem);
+  letter-spacing: -.05em;
+}
+
+.workspace-field-private[data-standalone="true"]::after {
+  content: "";
+  flex: 1;
+  block-size: 1px;
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .workspace-field > :is(.workspace-field-heading, .workspace-field-content) {
+      animation: workspace-field-enter linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 33%;
+    }
+
+    @keyframes workspace-field-enter {
+      from { opacity: .55; transform: translateY(var(--spacing-5)); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  }
+}
+
+@media (max-width: 50rem) {
+  .workspace-field { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 37rem) {
+  .workspace-field-notes { grid-template-columns: minmax(0, 1fr); }
+  .workspace-field-link { min-block-size: auto; }
+}
