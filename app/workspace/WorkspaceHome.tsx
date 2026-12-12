@@ -2,7 +2,7 @@
 
 import { Button } from '@astryxdesign/core/Button';
 import { Heading } from '@astryxdesign/core/Heading';
-import { ArrowUpRight, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { ROOT_ID } from './graph-motion';
 import { edgePath, initialSize, useWorkspaceMotion } from './useWorkspaceMotion';
@@ -20,6 +20,7 @@ type Node = {
   preview?: { title: string; excerpt?: string; image?: { src: string; alt: string } };
 };
 type Graph = { nodes: Node[]; edges: { source: string; target: string }[] };
+type Inspection = { id: string; source: 'pointer' | 'keyboard' };
 
 function isArea(value?: string): value is Area {
   return value !== undefined && Object.hasOwn(areas, value);
@@ -42,12 +43,13 @@ function subscribeMotionPreference(onChange: () => void) {
 const prefersMotion = () => !window.matchMedia(motionQuery).matches;
 const serverMotion = () => false;
 
-function WorkspaceMap({ graph, active, setActive, playing, onInspect }: {
+function WorkspaceMap({ graph, active, setActive, playing, inspection, setInspection }: {
   playing: boolean;
   graph: Graph;
   active: Area | null;
   setActive: (next: Area | null) => void;
-  onInspect: (id: string | null) => void;
+  inspection: Inspection | null;
+  setInspection: (inspection: Inspection | null) => void;
 }) {
   const { svgRef, initial } = useWorkspaceMotion(graph, playing);
   const positions = initial.nodes;
@@ -56,12 +58,11 @@ function WorkspaceMap({ graph, active, setActive, playing, onInspect }: {
     ...graph.nodes.filter(node => node.kind === 'scope' || node.kind === 'area').map(node => ({ source: ROOT_ID, target: node.id })),
     ...graph.edges,
   ], [graph]);
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [keyboardFocus, setKeyboardFocus] = useState<string | null>(null);
-  const inspected = keyboardFocus ?? hovered;
-  function inspectPointer(id: string | null) {
-    setHovered(id);
-    onInspect(id);
+  const inspected = inspection?.id;
+  function inspectTarget(target: EventTarget | null, source: Inspection['source']) {
+    const id = markerId(target);
+    if (id === inspected && source === inspection?.source) return;
+    setInspection(id ? { id, source } : null);
   }
 
   const focusedIds = new Set<string>();
@@ -87,33 +88,23 @@ function WorkspaceMap({ graph, active, setActive, playing, onInspect }: {
     <svg ref={svgRef} className="workspace-map" viewBox={`0 0 ${initialSize.width} ${initialSize.height}`} aria-labelledby="workspace-map-title"
       data-inspecting={Boolean(inspected)}
       onPointerOver={event => {
-        if (event.pointerType !== 'touch') inspectPointer(markerId(event.target));
+        if (event.pointerType !== 'touch') inspectTarget(event.target, 'pointer');
       }}
       onPointerMove={event => {
-        if (keyboardFocus && event.pointerType !== 'touch') {
-          setKeyboardFocus(null);
-          inspectPointer(markerId(event.target));
-        }
+        if (event.pointerType !== 'touch' && inspection?.source === 'keyboard') inspectTarget(event.target, 'pointer');
       }}
       onPointerLeave={() => {
-        setHovered(null);
-        onInspect(keyboardFocus);
+        if (inspection?.source === 'pointer') setInspection(null);
       }}
-      onPointerCancel={() => inspectPointer(null)}
+      onPointerCancel={() => setInspection(null)}
       onPointerDown={event => {
-        setKeyboardFocus(null);
-        if (event.pointerType === 'touch') inspectPointer(null);
+        if (event.pointerType === 'touch') setInspection(null);
       }}
       onFocus={event => {
-        if (event.target.matches(':focus-visible')) {
-          const id = markerId(event.target);
-          setKeyboardFocus(id);
-          onInspect(id);
-        }
+        if (event.target.matches(':focus-visible')) inspectTarget(event.target, 'keyboard');
       }}
-      onBlur={() => {
-        setKeyboardFocus(null);
-        onInspect(hovered);
+      onBlur={event => {
+        if (inspection?.source === 'keyboard' && !event.currentTarget.contains(event.relatedTarget)) setInspection(null);
       }}>
       <title id="workspace-map-title">프로젝트 연결 지도</title>
       <g aria-hidden="true">
@@ -196,30 +187,21 @@ function ArticlePreview({ node }: { node: Node }) {
       )}
     </header>
     {excerpt && <p className="workspace-preview-excerpt">{excerpt}</p>}
-    <a className="workspace-preview-link" href={node.href}>글 읽기 <ArrowUpRight size="1em" aria-hidden="true" /></a>
   </article>;
 }
 
 export default function WorkspaceHome({ graph }: { graph: Graph }) {
   const [active, setActive] = useState<Area | null>(null);
-  const [inspectedId, setInspectedId] = useState<string | null>(null);
-  const [rememberedId, setRememberedId] = useState<string | null>(null);
+  const [inspection, setInspection] = useState<Inspection | null>(null);
   const motionPreference = useSyncExternalStore(subscribeMotionPreference, prefersMotion, serverMotion);
   const [playback, setPlayback] = useState<boolean | null>(null);
   const playing = playback ?? motionPreference;
-  const publicNodes = graph.nodes.filter(node => node.kind === 'public' && (!active || node.area === active));
   const graphAreas = graph.nodes.filter(node => node.kind === 'area' && isArea(node.area));
+  const inspectedId = inspection?.id;
   const inspectedNode = graph.nodes.find(node => node.id === inspectedId);
-  const highlightedArticle = inspectedNode?.kind === 'public' ? inspectedNode : undefined;
-  const preview = highlightedArticle ?? publicNodes.find(node => node.id === rememberedId) ?? publicNodes[0];
-  function inspect(id: string | null) {
-    setInspectedId(id);
-    if (id && graph.nodes.some(node => node.id === id && node.kind === 'public')) setRememberedId(id);
-  }
-
-  const showContext = inspectedId !== null && !highlightedArticle;
-  const contextArticles = showContext ? publicNodes.filter(node => inspectedId === ROOT_ID || graph.edges.some(edge =>
-    (edge.source === inspectedId && edge.target === node.id) || (edge.target === inspectedId && edge.source === node.id))) : publicNodes;
+  const showContext = inspectedId !== undefined && inspectedNode?.kind !== 'public';
+  const contextArticles = showContext ? graph.nodes.filter(node => node.kind === 'public' && (inspectedId === ROOT_ID || graph.edges.some(edge =>
+    (edge.source === inspectedId && edge.target === node.id) || (edge.target === inspectedId && edge.source === node.id)))) : [];
 
   useEffect(() => {
     const { search, hash } = window.location;
@@ -227,6 +209,14 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
     if (['post', 'project', 'q', 'tab'].some(key => params.has(key))) {
       window.location.replace(`/blog/${search}${hash}`);
     }
+  }, []);
+
+  useEffect(() => {
+    const dismissPreview = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setInspection(null);
+    };
+    window.addEventListener('keydown', dismissPreview);
+    return () => window.removeEventListener('keydown', dismissPreview);
   }, []);
 
   return (
@@ -243,7 +233,8 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
             })}
           </nav>
           <section className="workspace-canvas" aria-label="그래프">
-            <WorkspaceMap graph={graph} active={active} setActive={setActive} playing={playing} onInspect={inspect} />
+            <WorkspaceMap graph={graph} active={active} setActive={setActive} playing={playing}
+              inspection={inspection} setInspection={setInspection} />
           </section>
           <figcaption className="workspace-legend">
             <small data-legend="public">공개 글</small>
@@ -253,28 +244,15 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
           </figcaption>
         </figure>
 
-        <aside className="workspace-index" aria-labelledby="workspace-index-title">
-          <header className="workspace-index-header">
-            <Heading level={2} id="workspace-index-title" className="workspace-index-title" weight="normal">미리보기</Heading>
-          </header>
-          <section className="workspace-preview-panel" aria-live="polite" aria-atomic="true">
-            {showContext ? <section className="workspace-preview-content">
-              <Heading level={3} className="workspace-preview-title" weight="normal">{inspectedNode?.title ?? ROOT_ID}</Heading>
-              <p className="workspace-preview-excerpt">{inspectedNode?.kind === 'private' ?
-                '이 분야의 비공개 작업을 묶어 표시해요.' : contextArticles.length === 0 ? '연결된 공개 글이 없어요.' : '연결된 공개 글'}</p>
-            </section> : preview ? <ArticlePreview key={preview.id} node={preview} /> :
-              <p className="workspace-preview-excerpt">이 분야에 연결된 공개 글이 없어요.</p>}
-          </section>
-          {contextArticles.length > 0 && <nav className="workspace-articles" aria-label={showContext ? '연결된 공개 글' : '공개 글'}>
-            {contextArticles.map(node => <a key={node.id} href={node.href} className="workspace-article"
-              data-current={!showContext && node.id === preview?.id} onPointerEnter={event => {
-                if (event.pointerType !== 'touch') setRememberedId(node.id);
-              }} onFocus={() => setRememberedId(node.id)}>
-                {node.title}
-                <ArrowUpRight size="1em" aria-hidden="true" />
-              </a>)}
-          </nav>}
-        </aside>
+        {inspection && <aside className="workspace-preview-panel" aria-labelledby="workspace-index-title" aria-live="polite">
+          <Heading level={2} id="workspace-index-title" className="workspace-index-title" weight="normal">미리보기</Heading>
+          {showContext ? <section className="workspace-preview-content">
+            <Heading level={3} className="workspace-preview-title" weight="normal">{inspectedNode?.title ?? ROOT_ID}</Heading>
+            <p className="workspace-preview-excerpt">{inspectedNode?.kind === 'private' ?
+              '이 분야의 비공개 작업을 묶어 표시해요.' : contextArticles.length === 0 ? '연결된 공개 글이 없어요.' :
+                contextArticles.map(node => node.title).join(' · ')}</p>
+          </section> : inspectedNode && <ArticlePreview key={inspectedNode.id} node={inspectedNode} />}
+        </aside>}
       </section>
     </section>
   );
