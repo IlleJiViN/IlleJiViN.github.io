@@ -8,23 +8,9 @@ export const metadata: Metadata = {
   icons: { icon: '/favicon.svg' },
 };
 
-const readAppearancePreferences = `
-  (() => {
-    const root = document.documentElement;
-    try {
-      root.dataset.theme = localStorage.getItem('portfolio-theme') === 'light' ? 'light' : 'dark';
-      root.dataset.scoreView = localStorage.getItem('blog-score-view') === 'clear' ? 'clear' : 'expressive';
-    } catch {
-      root.dataset.theme = 'dark';
-      root.dataset.scoreView = 'expressive';
-    }
-  })();
-`;
-
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko" data-score-view="expressive" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: readAppearancePreferences }} /></head>
+    <html lang="ko">
       <body><MusicTheme>{children}</MusicTheme></body>
     </html>
   );

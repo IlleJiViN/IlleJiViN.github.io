@@ -231,14 +231,7 @@ export default function WorkspaceHome({ graph }: { graph: Graph }) {
 
   return (
     <section className="workspace-home" aria-labelledby="workspace-title">
-      <header className="workspace-intro">
-        <section>
-          <Heading level={1} id="workspace-title" className="workspace-title" weight="normal">Workspace</Heading>
-          <p className="workspace-lede">프로젝트를 따라 글을 읽는 작업 지도.</p>
-        </section>
-        <Button label="전체 글 보기" href="/blog/" variant="ghost" icon={<ArrowUpRight size="1em" />} />
-      </header>
-
+      <h1 id="workspace-title" className="sr-only">워크스페이스</h1>
       <section className="workspace-board" aria-label="프로젝트 지도와 미리보기">
         <figure className="workspace-figure">
           <nav className="workspace-filters" aria-label="분야 선택">

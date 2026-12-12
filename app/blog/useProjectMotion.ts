@@ -61,8 +61,7 @@ export default function useProjectMotion(
       document.documentElement.style.removeProperty('--pointer-x');
       document.documentElement.style.removeProperty('--pointer-y');
     };
-    const isExpressive = () => document.documentElement.dataset.scoreView !== 'clear';
-    const canTrack = () => isExpressive() && !reduced.matches && finePointer.matches;
+    const canTrack = () => !reduced.matches && finePointer.matches;
     const drawPointer = () => {
       frame = 0;
       if (!canTrack()) return;
@@ -111,8 +110,6 @@ export default function useProjectMotion(
     reduced.addEventListener('change', onPreference);
     finePointer.addEventListener('change', onPreference);
     window.addEventListener('pointermove', schedule, { passive: true });
-    const viewObserver = new MutationObserver(onPreference);
-    viewObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-score-view'] });
 
     for (const group of groups) {
       const button = group.querySelector<HTMLElement>('.project-toggle');
@@ -146,7 +143,7 @@ export default function useProjectMotion(
 
     const observer = 'IntersectionObserver' in window ? new IntersectionObserver((changes, staffObserver) => {
       for (const change of changes) {
-        if (!change.isIntersecting || !isExpressive() || reduced.matches) continue;
+        if (!change.isIntersecting || reduced.matches) continue;
         const group = change.target as HTMLElement;
         group.setAttribute('data-staff-reveal', '');
         staffObserver.unobserve(group);
@@ -162,7 +159,6 @@ export default function useProjectMotion(
 
     return () => {
       observer?.disconnect();
-      viewObserver.disconnect();
       clearMotion();
       staffRows.forEach(row => row.removeAttribute('data-staff-reveal'));
       removers.forEach(remove => remove());

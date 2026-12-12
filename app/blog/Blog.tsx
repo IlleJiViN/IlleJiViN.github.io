@@ -48,9 +48,8 @@ function visibleGroups(project: string, query: string) {
 
 function focusAndScroll(anchor: HTMLElement, focus: HTMLElement) {
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isClear = document.documentElement.dataset.scoreView === 'clear';
   focus.focus({ preventScroll: true });
-  anchor.scrollIntoView({ block: 'start', behavior: reduceMotion || isClear ? 'instant' : 'smooth' });
+  anchor.scrollIntoView({ block: 'start', behavior: reduceMotion ? 'instant' : 'smooth' });
 }
 
 export default function Blog({ compact = false }: { compact?: boolean }) {

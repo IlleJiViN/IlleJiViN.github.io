@@ -269,8 +269,3 @@
 .drum-stem[data-base="3"] { --drum-base: 3; }
 .drum-stem[data-base="5"] { --drum-base: 5; }
 .drum-stem[data-base="7"] { --drum-base: 7; }
-
-:root[data-score-view='clear'] .authored-tab { --tab-mark: var(--ink); }
-:root[data-score-view='clear'] .authored-tab-mood em { font-family: inherit; font-style: normal; }
-:root[data-score-view='clear'] .drum-measure:last-child::after,
-:root[data-score-view='clear'] .drum-stamp-staff { border-inline-end: var(--drum-line-weight) solid var(--tab-rule); }
